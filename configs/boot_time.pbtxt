@@ -1,0 +1,126 @@
+# Bosch CIP Android Automotive OS - Boot-Time Tracing Configuration
+# Targets: Cuttlefish Automotive emulator & Hardware bench
+# Captures: init, kernel scheduler, fs_mgr, Zygote, SystemServer, VHAL, CarService, SurfaceFlinger
+
+buffers: {
+  size_kb: 204800
+  fill_policy: RING_BUFFER
+}
+buffers: {
+  size_kb: 4096
+  fill_policy: RING_BUFFER
+}
+
+data_sources: {
+  config {
+    name: "linux.process_stats"
+    target_buffer: 1
+    process_stats_config {
+      scan_all_processes_on_start: true
+      record_thread_names: true
+      proc_stats_poll_ms: 1000
+    }
+  }
+}
+
+data_sources {
+  config {
+    name: "linux.system_info"
+    target_buffer: 1
+  }
+}
+
+data_sources: {
+  config {
+    name: "linux.sys_stats"
+    target_buffer: 0
+    sys_stats_config {
+      vmstat_period_ms: 500
+      meminfo_period_ms: 500
+    }
+  }
+}
+
+data_sources: {
+  config {
+    name: "android.surfaceflinger.frametimeline"
+    target_buffer: 0
+  }
+}
+
+data_sources: {
+  config {
+    name: "linux.ftrace"
+    target_buffer: 0
+    ftrace_config {
+      buffer_size_kb: 8192
+      drain_period_ms: 250
+
+      # Scheduler & process states
+      ftrace_events: "sched/sched_switch"
+      ftrace_events: "sched/sched_wakeup_new"
+      ftrace_events: "sched/sched_waking"
+      ftrace_events: "sched/sched_blocked_reason"
+      ftrace_events: "sched/sched_process_exit"
+      ftrace_events: "sched/sched_process_free"
+      ftrace_events: "task/task_newtask"
+      ftrace_events: "task/task_rename"
+
+      # CPU and Power
+      ftrace_events: "power/cpu_frequency"
+      ftrace_events: "power/cpu_idle"
+      ftrace_events: "power/suspend_resume"
+      ftrace_events: "power/wakeup_source_activate"
+      ftrace_events: "power/wakeup_source_deactivate"
+
+      # Storage & File Systems (Boot bottlenecks)
+      ftrace_events: "block/block_rq_issue"
+      ftrace_events: "block/block_rq_complete"
+      ftrace_events: "f2fs/f2fs_sync_file_enter"
+      ftrace_events: "f2fs/f2fs_sync_file_exit"
+      ftrace_events: "ext4/ext4_sync_file_enter"
+      ftrace_events: "ext4/ext4_sync_file_exit"
+
+      # Kernel workqueues & memory pressure
+      ftrace_events: "workqueue/*"
+      ftrace_events: "vmscan/*"
+      ftrace_events: "kmem/rss_stat"
+      ftrace_events: "lowmemorykiller/lowmemory_kill"
+      ftrace_events: "oom/oom_score_adj_update"
+      ftrace_events: "ftrace/print"
+
+      # ATrace categories for Android Framework & Automotive services
+      atrace_categories: "aidl"
+      atrace_categories: "am"
+      atrace_categories: "binder_driver"
+      atrace_categories: "bionic"
+      atrace_categories: "camera"
+      atrace_categories: "dalvik"
+      atrace_categories: "database"
+      atrace_categories: "freq"
+      atrace_categories: "gfx"
+      atrace_categories: "hal"
+      atrace_categories: "input"
+      atrace_categories: "pm"
+      atrace_categories: "power"
+      atrace_categories: "res"
+      atrace_categories: "sched"
+      atrace_categories: "ss"
+      atrace_categories: "sync"
+      atrace_categories: "view"
+      atrace_categories: "wm"
+    }
+  }
+}
+
+trigger_config {
+  trigger_mode: STOP_TRACING
+  triggers {
+    name: "boottrace_boot_completed"
+    stop_delay_ms: 15000
+  }
+  trigger_timeout_ms: 120000
+}
+
+file_write_period_ms: 2500
+max_file_size_bytes: 268435456
